@@ -1468,12 +1468,24 @@ function matchesHotkey(event: KeyboardEvent, hotkey: string): boolean {
   const parsedHotkey = parseHotkey(hotkey);
 
   return (
-    event.key.toLowerCase() === parsedHotkey.key &&
+    getPressedKey(event) === parsedHotkey.key &&
     event.metaKey === parsedHotkey.modifiers.meta &&
     event.ctrlKey === parsedHotkey.modifiers.ctrl &&
     event.shiftKey === parsedHotkey.modifiers.shift &&
     event.altKey === parsedHotkey.modifiers.alt
   );
+}
+
+function getPressedKey(event: KeyboardEvent): string {
+  // macOS Option composes a character, so Option+A reports "å" instead of "a".
+  // The physical key keeps Alt shortcuts working.
+  const letter = /^Key([A-Z])$/.exec(event.code)?.[1];
+
+  if (event.altKey && letter) {
+    return letter.toLowerCase();
+  }
+
+  return event.key.toLowerCase();
 }
 
 type ParsedHotkey = {
