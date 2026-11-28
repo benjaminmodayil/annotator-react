@@ -76,7 +76,7 @@ jobs:
       - name: Setup Python for Semgrep
         uses: actions/setup-python@v6
         with:
-          python-version: "3.x"
+          python-version: "3.14"
 
       - name: Install Semgrep
         run: python -m pip install --upgrade semgrep==1.164.0
