@@ -147,6 +147,44 @@ describe("SourceAnnotator", () => {
     expect(container.querySelector("button")?.textContent).toBe("Annotate");
   });
 
+  it("matches the alt hotkey when the platform composes a different character", () => {
+    const container = renderAnnotator();
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "å",
+          code: "KeyA",
+          altKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(
+      getButton(container, "Annotating").getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
+  it("still ignores other keys pressed with alt", () => {
+    const container = renderAnnotator();
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "b",
+          code: "KeyB",
+          altKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(getButton(container, "Annotate").getAttribute("aria-pressed")).toBe(
+      "false"
+    );
+  });
+
   it("keeps saved annotation pins attached to their target after scrolling", async () => {
     let targetRect = { top: 100, left: 50, width: 80, height: 30 };
     const target = document.createElement("button");
