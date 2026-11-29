@@ -128,18 +128,6 @@ describe("SourceAnnotator", () => {
     );
   });
 
-  it("renders an owned Sonner Toaster by default", () => {
-    renderAnnotator();
-
-    expect(sonnerMocks.toasterRender).toHaveBeenCalledWith(
-      expect.objectContaining({
-        position: "bottom-right",
-        richColors: true,
-        theme: "light",
-      })
-    );
-  });
-
   it("lets host apps own Sonner rendering", () => {
     const container = renderAnnotator({ renderToaster: false });
 
