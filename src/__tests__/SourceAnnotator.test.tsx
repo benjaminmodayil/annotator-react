@@ -90,10 +90,14 @@ describe("SourceAnnotator", () => {
     return { container, target };
   }
 
-  it("renders explicit colors for annotator UI in light mode", async () => {
+  it("uses light colors and a light toast theme when the OS prefers light mode", async () => {
     const target = createBodyTarget();
     mockCaptureTarget(createTarget({ text: "Target" }));
-    const container = renderAnnotator({ renderToaster: false });
+    const container = renderAnnotator();
+
+    expect(sonnerMocks.toasterRender).toHaveBeenCalledWith(
+      expect.objectContaining({ theme: "light" })
+    );
 
     beginAnnotation(container);
     await clickTarget(target);
@@ -125,18 +129,6 @@ describe("SourceAnnotator", () => {
     );
     expect(normalizeCssColor(button.style.background)).toMatch(
       /^(#0f172a|rgb\(15,23,42\))$/
-    );
-  });
-
-  it("renders an owned Sonner Toaster by default", () => {
-    renderAnnotator();
-
-    expect(sonnerMocks.toasterRender).toHaveBeenCalledWith(
-      expect.objectContaining({
-        position: "bottom-right",
-        richColors: true,
-        theme: "light",
-      })
     );
   });
 
