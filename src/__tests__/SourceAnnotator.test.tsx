@@ -5,7 +5,6 @@ import { SourceAnnotator } from "../SourceAnnotator";
 
 const captureMocks = vi.hoisted(() => ({
   captureAnnotationTarget: vi.fn(),
-  captureElementAnnotation: vi.fn(),
   createAnnotationId: vi.fn(() => "ann-generated"),
 }));
 
@@ -21,7 +20,6 @@ const sonnerMocks = vi.hoisted(() => ({
 
 vi.mock("../capture", () => ({
   captureAnnotationTarget: captureMocks.captureAnnotationTarget,
-  captureElementAnnotation: captureMocks.captureElementAnnotation,
   createAnnotationId: captureMocks.createAnnotationId,
 }));
 
@@ -57,7 +55,6 @@ describe("SourceAnnotator", () => {
     mockPreferredColorScheme("light");
     Reflect.deleteProperty(window.navigator, "platform");
     captureMocks.captureAnnotationTarget.mockReset();
-    captureMocks.captureElementAnnotation.mockReset();
     captureMocks.createAnnotationId.mockReset();
     captureMocks.createAnnotationId.mockReturnValue("ann-generated");
     clipboardMocks.copyTextToClipboard.mockReset();
