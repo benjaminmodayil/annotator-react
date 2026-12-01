@@ -55,6 +55,7 @@ describe("SourceAnnotator", () => {
     document.body.innerHTML = "";
     window.history.replaceState(null, "", "/");
     mockPreferredColorScheme("light");
+    Reflect.deleteProperty(window.navigator, "platform");
     captureMocks.captureAnnotationTarget.mockReset();
     captureMocks.captureElementAnnotation.mockReset();
     captureMocks.createAnnotationId.mockReset();
@@ -175,6 +176,130 @@ describe("SourceAnnotator", () => {
     expect(getButton(container, "Annotate").getAttribute("aria-pressed")).toBe(
       "false"
     );
+  });
+
+  it("resolves the mod hotkey to Cmd on macOS", () => {
+    mockNavigatorPlatform("MacIntel");
+    const container = renderAnnotator({ hotkey: "mod+a" });
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "a",
+          code: "KeyA",
+          ctrlKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(getButton(container, "Annotate").getAttribute("aria-pressed")).toBe(
+      "false"
+    );
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "a",
+          code: "KeyA",
+          metaKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(
+      getButton(container, "Annotating").getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
+  it("resolves the mod hotkey to Ctrl on non-mac platforms", () => {
+    mockNavigatorPlatform("Win32");
+    const container = renderAnnotator({ hotkey: "mod+a" });
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "a",
+          code: "KeyA",
+          metaKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(getButton(container, "Annotate").getAttribute("aria-pressed")).toBe(
+      "false"
+    );
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "a",
+          code: "KeyA",
+          ctrlKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(
+      getButton(container, "Annotating").getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
+  it("treats option as alt in hotkeys", () => {
+    const container = renderAnnotator({ hotkey: "option+a" });
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "å",
+          code: "KeyA",
+          altKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(
+      getButton(container, "Annotating").getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
+  it("requires the exact modifier set of the hotkey", () => {
+    const container = renderAnnotator();
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "A",
+          code: "KeyA",
+          altKey: true,
+          shiftKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(getButton(container, "Annotate").getAttribute("aria-pressed")).toBe(
+      "false"
+    );
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "a",
+          code: "KeyA",
+          altKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(
+      getButton(container, "Annotating").getAttribute("aria-pressed")
+    ).toBe("true");
   });
 
   it("keeps saved annotation pins attached to their target after scrolling", async () => {
@@ -748,6 +873,13 @@ function assertAnnotatorElementsHaveExplicitColor(container: Element) {
 function describeElement(element: HTMLElement): string {
   const label = element.getAttribute("aria-label") ?? element.textContent;
   return `${element.tagName.toLowerCase()}${label ? `:${label}` : ""}`;
+}
+
+function mockNavigatorPlatform(platform: string) {
+  Object.defineProperty(window.navigator, "platform", {
+    value: platform,
+    configurable: true,
+  });
 }
 
 function mockPreferredColorScheme(colorScheme: "light" | "dark") {

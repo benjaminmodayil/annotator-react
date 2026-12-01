@@ -8,11 +8,7 @@ import {
 } from "react";
 import type { CSSProperties } from "react";
 import { Toaster, toast } from "sonner";
-import {
-  captureAnnotationTarget,
-  captureElementAnnotation,
-  createAnnotationId,
-} from "./capture";
+import { captureAnnotationTarget, createAnnotationId } from "./capture";
 import { copyTextToClipboard } from "./clipboard";
 import {
   createAnnotationCollection,
@@ -48,13 +44,6 @@ type DraftSelection = {
 };
 
 type StoredTarget = {
-  targetElement: Element;
-  rect: Rect;
-  frameElement: HTMLIFrameElement | null;
-  data: AnnotationTarget;
-};
-
-type StoredTargetInput = {
   targetElement: Element;
   rect: Rect;
   frameElement: HTMLIFrameElement | null;
@@ -109,7 +98,7 @@ type AnnotatorAction =
   | {
       type: "linkTarget";
       annotationId: string;
-      target: StoredTargetInput;
+      target: StoredTarget;
       status: string;
     }
   | { type: "deleteAnnotation"; annotationId: string }
@@ -395,7 +384,6 @@ export function SourceAnnotator(props: SourceAnnotatorProps) {
     <SourceAnnotatorSession
       key={getResolvedTargetKey(resolvedTarget)}
       {...props}
-      enabled={enabled}
       resolvedTarget={resolvedTarget}
     />
   );
@@ -408,7 +396,6 @@ function SourceAnnotatorSession({
   renderToaster = true,
   resolvedTarget,
 }: SourceAnnotatorProps & {
-  enabled: boolean;
   resolvedTarget: ResolvedTarget;
 }) {
   const [state, dispatch] = useReducer(annotatorReducer, initialAnnotatorState);
@@ -423,6 +410,10 @@ function SourceAnnotatorSession({
 
   const toggleAnnotationSession = useCallback(() => {
     dispatch({ type: "reset", isAnnotating: !stateRef.current.isAnnotating });
+  }, []);
+
+  const handleHoverRectChange = useCallback((rect: Rect | null) => {
+    dispatch({ type: "setHoverRect", rect });
   }, []);
 
   useAnnotatorHotkey(hotkey, resolvedTarget.document, toggleAnnotationSession);
@@ -512,7 +503,7 @@ function SourceAnnotatorSession({
     isAnnotating,
     resolvedTarget,
     onElementSelection: handleElementSelection,
-    onHoverRectChange: (rect) => dispatch({ type: "setHoverRect", rect }),
+    onHoverRectChange: handleHoverRectChange,
   });
   useTrackedRectRefresh({
     isAnnotating,
@@ -551,13 +542,10 @@ function SourceAnnotatorSession({
           return targetEntry;
         }
 
-        const annotation = await captureElementAnnotation(
-          targetEntry.element,
-          trimmedNote
-        );
+        const targetData = await captureAnnotationTarget(targetEntry.element);
         return {
           ...targetEntry,
-          target: annotation.targets[0],
+          target: targetData,
           loading: false,
         };
       })
@@ -1234,7 +1222,7 @@ function listenForKeydown(
 function addTargetToAnnotation(
   annotations: StoredAnnotation[],
   annotationId: string,
-  target: StoredTargetInput
+  target: StoredTarget
 ): StoredAnnotation[] {
   return annotations.map((annotation) => {
     if (
