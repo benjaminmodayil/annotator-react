@@ -178,15 +178,39 @@ describe("annotatorReducer", () => {
     expect(state.linkingAnnotationId).toBeNull();
 
     // The editing draft survives deleting another annotation, not its own.
-    const editingDraft = reduce(
-      { type: "editAnnotation", annotation, selection: editing(annotation) },
+    const withOther = reduce(
+      { type: "saveAnnotation", annotation: survivor },
       state
     );
+    const editingDraft = reduce(
+      { type: "editAnnotation", annotation, selection: editing(annotation) },
+      withOther
+    );
     expect(editingDraft.selected?.editingId).toBe("ann-1");
-    const deleted = reduce(
-      { type: "deleteAnnotation", annotationId: "ann-1" },
+    const keepsDraft = reduce(
+      { type: "deleteAnnotation", annotationId: "ann-2" },
       editingDraft
     );
+    expect(keepsDraft.selected?.editingId).toBe("ann-1");
+    expect(keepsDraft.annotations.map((item) => item.id)).toEqual(["ann-1"]);
+
+    // Preview and link state survive deleting another annotation too.
+    const keepsPreview = reduce(
+      { type: "deleteAnnotation", annotationId: "ann-2" },
+      reduce({ type: "previewAnnotation", annotation }, withOther)
+    );
+    expect(keepsPreview.previewedAnnotation).toBe(annotation);
+    const keepsLink = reduce(
+      { type: "deleteAnnotation", annotationId: "ann-2" },
+      reduce({ type: "startLinking", annotationId: "ann-1" }, withOther)
+    );
+    expect(keepsLink.linkingAnnotationId).toBe("ann-1");
+
+    const deleted = reduce(
+      { type: "deleteAnnotation", annotationId: "ann-1" },
+      keepsDraft
+    );
     expect(deleted.selected).toBeNull();
+    expect(deleted.previewedAnnotation).toBeNull();
   });
 });
