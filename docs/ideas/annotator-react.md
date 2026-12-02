@@ -102,7 +102,7 @@ Output should include:
 
 Example shape:
 
-```md
+````md
 Please update the UI based on these source-linked annotations.
 
 ## Annotation 1
@@ -118,7 +118,7 @@ Selector: #root main section button
 ```json
 { "annotations": [] }
 ```
-```
+````
 
 ### Examples
 

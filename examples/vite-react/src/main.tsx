@@ -14,5 +14,5 @@ createRoot(document.getElementById("root")!).render(
         console.info("Collected annotations", payload);
       }}
     />
-  </StrictMode>,
+  </StrictMode>
 );

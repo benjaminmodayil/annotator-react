@@ -11,8 +11,8 @@ CI uses reviewdog-first feedback for private/personal-repo compatibility:
 - GitHub Code Scanning upload is intentionally omitted; it can require a paid GitHub Code Security plan for private personal repositories.
 - React Doctor runs through its own pinned GitHub Action for React PR feedback.
 
-When updating the copied standards, prefer narrow project overrides in `.puli/policies/project-overrides.mjs` over broad global disables. Keep package checks (`publint` and `attw`) enabled because this repo publishes an npm package.
+When updating the copied standards, prefer narrow project overrides in `.puli/policies/project-overrides.mjs` over broad global disables. Keep package checks (`publint`) enabled because this repo publishes an npm package.
 
 ## Package checks
 
-`package:check` currently gates on `publint`. The `attw:check` script is available for manual type-resolution audits, but it is not part of Strict CI yet because the current published/local tarball makes `@arethetypeswrong/cli` crash internally with `Cannot read properties of undefined (reading 'filename')`. Keep `attw:check` as a follow-up ratchet target once that package-shape/tooling issue is understood.
+`package:check` gates on `publint`. The `attw:check` script is removed: `@arethetypeswrong/cli` 0.16.4 crashes on this package's tarball with `Cannot read properties of undefined (reading 'filename')`, with or without `--entrypoints`. Add an `attw` gate when a newer release of the tool reads the tarball.

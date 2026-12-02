@@ -5,7 +5,9 @@ export async function copyTextToClipboard(text: string): Promise<void> {
   }
 
   if (typeof document === "undefined") {
-    throw new Error("Clipboard is not available outside a browser environment.");
+    throw new Error(
+      "Clipboard is not available outside a browser environment."
+    );
   }
 
   const textarea = document.createElement("textarea");
