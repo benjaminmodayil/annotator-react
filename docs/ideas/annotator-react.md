@@ -120,8 +120,6 @@ Selector: #root main section button
 ```
 ````
 
-````
-
 ### Examples
 
 Add:
@@ -131,7 +129,7 @@ examples/
   vite-react/
     src/main.tsx
     src/App.tsx
-````
+```
 
 Example must prove:
 

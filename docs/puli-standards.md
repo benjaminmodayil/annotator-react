@@ -11,7 +11,7 @@ CI uses reviewdog-first feedback for private/personal-repo compatibility:
 - GitHub Code Scanning upload is intentionally omitted; it can require a paid GitHub Code Security plan for private personal repositories.
 - React Doctor runs through its own pinned GitHub Action for React PR feedback.
 
-When updating the copied standards, prefer narrow project overrides in `.puli/policies/project-overrides.mjs` over broad global disables. Keep package checks (`publint` and `attw`) enabled because this repo publishes an npm package.
+When updating the copied standards, prefer narrow project overrides in `.puli/policies/project-overrides.mjs` over broad global disables. Keep package checks (`publint`) enabled because this repo publishes an npm package.
 
 ## Package checks
 
