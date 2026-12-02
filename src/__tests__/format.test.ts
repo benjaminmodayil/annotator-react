@@ -45,7 +45,9 @@ describe("formatAnnotationCollection", () => {
   it("defaults to markdown without JSON payload", () => {
     const output = formatAnnotationCollection(collection);
 
-    expect(output).toContain("Please update the UI based on these source-linked annotations.");
+    expect(output).toContain(
+      "Please update the UI based on these source-linked annotations."
+    );
     expect(output).toContain("Collected at: 2026-04-25T00:00:00.000Z");
     expect(output).toContain("Domain: example.com");
     expect(output).toContain("Path: /products/widget");
@@ -80,7 +82,7 @@ describe("formatAnnotationCollection", () => {
           },
         ],
       },
-      "markdown",
+      "markdown"
     );
 
     expect(output).toContain("Nearest React component: Hero");
@@ -111,7 +113,7 @@ describe("formatAnnotationCollection", () => {
           },
         ],
       },
-      "markdown",
+      "markdown"
     );
 
     expect(output).toContain("Target 1 Source: src/App.tsx:42:7");
@@ -147,7 +149,7 @@ describe("formatAnnotationCollection", () => {
           },
         ],
       },
-      "markdown",
+      "markdown"
     );
 
     expect(output).not.toContain("Source:");
@@ -167,6 +169,8 @@ describe("formatAnnotationCollection", () => {
   });
 
   it("can output JSON only", () => {
-    expect(JSON.parse(formatAnnotationCollection(collection, "json"))).toEqual(collection);
+    expect(JSON.parse(formatAnnotationCollection(collection, "json"))).toEqual(
+      collection
+    );
   });
 });
