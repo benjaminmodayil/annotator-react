@@ -16,10 +16,12 @@ function stubClipboard(value: unknown) {
 }
 
 function stubExecCommand(copyResult: boolean) {
+  const execCommand = vi.fn(() => copyResult);
   Object.defineProperty(document, "execCommand", {
-    value: vi.fn(() => copyResult),
+    value: execCommand,
     configurable: true,
   });
+  return execCommand;
 }
 
 afterEach(() => {
@@ -52,11 +54,7 @@ describe("copyTextToClipboard", () => {
 
   it("falls back to a temporary textarea and execCommand when the Clipboard API is missing", async () => {
     stubClipboard(undefined);
-    const execCommand = vi.fn(() => true);
-    Object.defineProperty(document, "execCommand", {
-      value: execCommand,
-      configurable: true,
-    });
+    const execCommand = stubExecCommand(true);
 
     await expect(
       copyTextToClipboard("fallback payload")
