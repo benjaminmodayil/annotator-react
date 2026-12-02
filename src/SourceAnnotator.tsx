@@ -54,13 +54,6 @@ type StoredTarget = {
   data: AnnotationTarget;
 };
 
-type StoredTargetInput = {
-  targetElement: Element;
-  rect: Rect;
-  frameElement: HTMLIFrameElement | null;
-  data: AnnotationTarget;
-};
-
 type StoredAnnotation = {
   id: string;
   note: string;
@@ -109,7 +102,7 @@ type AnnotatorAction =
   | {
       type: "linkTarget";
       annotationId: string;
-      target: StoredTargetInput;
+      target: StoredTarget;
       status: string;
     }
   | { type: "deleteAnnotation"; annotationId: string }
@@ -1234,7 +1227,7 @@ function listenForKeydown(
 function addTargetToAnnotation(
   annotations: StoredAnnotation[],
   annotationId: string,
-  target: StoredTargetInput
+  target: StoredTarget
 ): StoredAnnotation[] {
   return annotations.map((annotation) => {
     if (
@@ -1416,10 +1409,6 @@ function getPreviewStyle(rect: Rect, styles: AnnotatorStyles): CSSProperties {
 }
 
 function formatSelectedTargets(targets: DraftTarget[]): string {
-  if (!targets.length) {
-    return "Source unavailable";
-  }
-
   if (targets.length === 1) {
     return formatTargetSource(targets[0].target);
   }
