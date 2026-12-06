@@ -28,25 +28,36 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
         run: npm ci
 
+      # Each gate step below runs a script that `npm run check:ci` also calls.
+      # Add a gate to both places. Gate failures are captured and enforced in
+      # the last step so every gate reports its own annotation.
+
       - name: Check changeset
         if: github.event_name == 'pull_request'
         run: npm run changeset:check
+
+      - name: Format check
+        id: format_check
+        shell: bash
+        run: |
+          set +e
+          npm run format:check
+          status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
 
       - name: ESLint SARIF
         id: eslint_sarif
         shell: bash
         run: |
           set +e
-          npx eslint . \
-            --max-warnings=0 \
-            --format @microsoft/eslint-formatter-sarif \
-            --output-file eslint.sarif
+          npm run lint:sarif
           status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
           exit 0
@@ -173,6 +184,16 @@ jobs:
           echo "status=$status" >> "$GITHUB_OUTPUT"
           exit 0
 
+      - name: Fallow
+        id: fallow
+        shell: bash
+        run: |
+          set +e
+          npm run fallow
+          status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
       - name: Fallow SARIF
         id: fallow_sarif
         shell: bash
@@ -238,6 +259,7 @@ jobs:
             fi
           }
 
+          check_gate "Format check" "${{ steps.format_check.outputs.status }}"
           check_gate "ESLint SARIF" "${{ steps.eslint_sarif.outputs.status }}"
           check_gate "Semgrep SARIF" "${{ steps.semgrep_sarif.outputs.status }}"
           check_gate "Typecheck" "${{ steps.typecheck.outputs.status }}"
@@ -246,6 +268,7 @@ jobs:
           check_gate "Example build" "${{ steps.example_build.outputs.status }}"
           check_gate "Package checks" "${{ steps.package_checks.outputs.status }}"
           check_gate "Pack dry run" "${{ steps.pack_dry_run.outputs.status }}"
+          check_gate "Fallow" "${{ steps.fallow.outputs.status }}"
           check_gate "Fallow SARIF" "${{ steps.fallow_sarif.outputs.status }}"
 
           exit "$failed"
