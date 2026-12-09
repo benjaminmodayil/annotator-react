@@ -593,7 +593,7 @@ describe("SourceAnnotator", () => {
     expect(getButton(container, "Save note").textContent).toBe("Save note");
   });
 
-  it("uses iframe document location for collected page context", async () => {
+  it("collects the clicked iframe element and its page context", async () => {
     const iframe = document.createElement("iframe");
     document.body.append(iframe);
 
@@ -612,7 +612,14 @@ describe("SourceAnnotator", () => {
     });
 
     const target = createFrameTarget(frameDocument);
-    mockCaptureTarget(createTarget({ text: "Frame target" }));
+    target.id = "frame-note-target";
+    captureMocks.captureAnnotationTarget.mockImplementation(
+      async (element: Element) =>
+        createTarget({
+          selector: `#${element.id}`,
+          text: element.textContent ?? "",
+        })
+    );
     clipboardMocks.copyTextToClipboard.mockResolvedValue(undefined);
     const onCollect = vi.fn();
 
@@ -623,10 +630,14 @@ describe("SourceAnnotator", () => {
     await saveCurrentNote(container, "Frame note");
     await collectCurrentAnnotations(container);
 
-    expect(onCollect.mock.calls[0]?.[0]?.page).toEqual({
+    const payload = onCollect.mock.calls[0]?.[0];
+    expect(payload?.page).toEqual({
       domain: "frame.example.com",
       path: "/inside",
     });
+    expect(payload?.annotations[0]?.targets[0]?.element.selector).toBe(
+      "#frame-note-target"
+    );
   });
 });
 
