@@ -14,7 +14,6 @@ const clipboardMocks = vi.hoisted(() => ({
 }));
 
 const sonnerMocks = vi.hoisted(() => ({
-  toasterRender: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -30,10 +29,9 @@ vi.mock("../clipboard", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  Toaster: (props: unknown) => {
-    sonnerMocks.toasterRender(props);
-    return null;
-  },
+  Toaster: ({ theme }: { theme: string }) => (
+    <div data-sonner-toaster="" data-sonner-theme={theme} />
+  ),
   toast: {
     error: sonnerMocks.toastError,
     success: sonnerMocks.toastSuccess,
@@ -60,7 +58,6 @@ describe("SourceAnnotator", () => {
     captureMocks.createAnnotationId.mockReset();
     captureMocks.createAnnotationId.mockReturnValue("ann-generated");
     clipboardMocks.copyTextToClipboard.mockReset();
-    sonnerMocks.toasterRender.mockClear();
     sonnerMocks.toastError.mockClear();
     sonnerMocks.toastSuccess.mockClear();
   });
@@ -90,21 +87,16 @@ describe("SourceAnnotator", () => {
     return { container, target };
   }
 
-  it("uses light colors and a light toast theme when the OS prefers light mode", async () => {
+  it("uses explicit light colors when the OS prefers light mode", async () => {
     const target = createBodyTarget();
     mockCaptureTarget(createTarget({ text: "Target" }));
-    const container = renderAnnotator();
-
-    expect(sonnerMocks.toasterRender).toHaveBeenCalledWith(
-      expect.objectContaining({ theme: "light" })
-    );
+    const container = renderAnnotator({ renderToaster: false });
 
     beginAnnotation(container);
     await clickTarget(target);
 
     assertAnnotatorElementsHaveExplicitColor(container);
     expect(getButton(container, "Annotating").style.color).not.toBe("");
-    expect(container.querySelector("textarea")?.style.color).not.toBe("");
 
     await saveCurrentNote(container, "Explicit color");
 
@@ -116,14 +108,16 @@ describe("SourceAnnotator", () => {
     assertAnnotatorElementsHaveExplicitColor(container);
   });
 
-  it("uses explicit dark colors when the OS prefers dark mode", () => {
+  it("uses dark colors and a dark toaster when the OS prefers dark mode", () => {
     mockPreferredColorScheme("dark");
     const container = renderAnnotator();
     const button = getButton(container, "Annotate");
 
-    expect(sonnerMocks.toasterRender).toHaveBeenCalledWith(
-      expect.objectContaining({ theme: "dark" })
-    );
+    expect(
+      container
+        .querySelector("[data-sonner-toaster]")
+        ?.getAttribute("data-sonner-theme")
+    ).toBe("dark");
     expect(normalizeCssColor(button.style.color)).toMatch(
       /^(#e2e8f0|rgb\(226,232,240\))$/
     );
@@ -133,10 +127,20 @@ describe("SourceAnnotator", () => {
   });
 
   it("lets host apps own Sonner rendering", () => {
-    const container = renderAnnotator({ renderToaster: false });
+    const defaultContainer = renderAnnotator();
+    const hostManagedContainer = renderAnnotator({ renderToaster: false });
 
-    expect(sonnerMocks.toasterRender).not.toHaveBeenCalled();
-    expect(container.querySelector("button")?.textContent).toBe("Annotate");
+    expect(
+      defaultContainer
+        .querySelector("[data-sonner-toaster]")
+        ?.getAttribute("data-sonner-theme")
+    ).toBe("light");
+    expect(
+      hostManagedContainer.querySelector("[data-sonner-toaster]")
+    ).toBeNull();
+    expect(getButton(hostManagedContainer, "Annotate").textContent).toBe(
+      "Annotate"
+    );
   });
 
   it("matches the alt hotkey when the platform composes a different character", () => {
@@ -206,35 +210,28 @@ describe("SourceAnnotator", () => {
   });
 
   it("blocks host pointer and click handlers while selecting an element", async () => {
-    const onPointerDown = vi.fn();
-    const onClick = vi.fn();
-    const target = document.createElement("button");
-    target.textContent = "Interactive target";
-    target.getBoundingClientRect = vi.fn(() =>
-      createDomRect({ top: 25, left: 30, width: 100, height: 40 })
-    );
-    target.addEventListener("pointerdown", onPointerDown);
-    target.addEventListener("click", onClick);
-    document.body.append(target);
-
-    mockCaptureTarget(createTarget({ text: "Interactive target" }));
+    const target = createBodyTarget({ text: "Interactive target" });
+    const events: string[] = [];
+    target.addEventListener("pointerdown", (event) => events.push(event.type));
+    target.addEventListener("click", (event) => events.push(event.type));
     const container = renderAnnotator();
 
+    async function interactWithTarget() {
+      act(() => {
+        target.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true })
+        );
+      });
+      await clickTarget(target);
+    }
+
+    await interactWithTarget();
+    expect(events).toEqual(["pointerdown", "click"]);
+
     beginAnnotation(container);
-
-    act(() => {
-      target.dispatchEvent(
-        new PointerEvent("pointerdown", { bubbles: true, cancelable: true })
-      );
-    });
-
-    await clickTarget(target);
-
-    expect(onPointerDown).not.toHaveBeenCalled();
-    expect(onClick).not.toHaveBeenCalled();
-    expect(container.querySelector("textarea")).toBeInstanceOf(
-      HTMLTextAreaElement
-    );
+    await interactWithTarget();
+    expect(events).toEqual(["pointerdown", "click"]);
+    expect(getButton(container, "Save note").textContent).toBe("Save note");
   });
 
   it("focuses the note textbox after selecting a target", async () => {
@@ -245,10 +242,9 @@ describe("SourceAnnotator", () => {
     beginAnnotation(container);
     await clickTarget(target);
 
-    const textarea = container.querySelector("textarea");
-
-    expect(textarea).toBeInstanceOf(HTMLTextAreaElement);
-    expect(document.activeElement).toBe(textarea);
+    expect(document.activeElement).toBe(
+      container.querySelector('textarea[aria-label="Annotation note"]')
+    );
   });
 
   it("shows annotation content and edit/delete actions when hovering a numbered dot", async () => {
@@ -570,7 +566,6 @@ describe("SourceAnnotator", () => {
     }
 
     const target = createFrameTarget(frameDocument);
-    mockCaptureTarget(createTarget({ text: "Frame target" }));
 
     const container = renderAnnotator({ target: iframe });
 
@@ -590,10 +585,12 @@ describe("SourceAnnotator", () => {
 
     await clickTarget(target);
 
-    expect(captureMocks.captureAnnotationTarget).toHaveBeenCalledWith(target);
-    expect(container.querySelector("textarea")).toBeInstanceOf(
-      HTMLTextAreaElement
+    const selection = container.querySelector<HTMLElement>(
+      '[data-mikuexe-annotator-box="selected"]'
     );
+    expect(selection?.style.top).toBe("225px");
+    expect(selection?.style.left).toBe("330px");
+    expect(getButton(container, "Save note").textContent).toBe("Save note");
   });
 
   it("uses iframe document location for collected page context", async () => {
