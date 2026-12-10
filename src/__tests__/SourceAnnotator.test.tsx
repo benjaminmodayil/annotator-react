@@ -95,7 +95,7 @@ describe("SourceAnnotator", () => {
     beginAnnotation(container);
     await clickTarget(target);
 
-    assertAnnotatorElementsHaveExplicitColor(container);
+    expect(elementsWithoutExplicitColor(container)).toEqual([]);
 
     await saveCurrentNote(container, "Explicit color");
 
@@ -104,7 +104,7 @@ describe("SourceAnnotator", () => {
       pin.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
     });
 
-    assertAnnotatorElementsHaveExplicitColor(container);
+    expect(elementsWithoutExplicitColor(container)).toEqual([]);
   });
 
   it("uses dark colors and a dark toaster when the OS prefers dark mode", () => {
@@ -736,7 +736,7 @@ async function clickTarget(target: Element, init: MouseEventInit = {}) {
   });
 }
 
-function assertAnnotatorElementsHaveExplicitColor(container: Element) {
+function elementsWithoutExplicitColor(container: Element) {
   const root = container.querySelector<HTMLElement>(
     "[data-mikuexe-annotator-root]"
   );
@@ -745,11 +745,9 @@ function assertAnnotatorElementsHaveExplicitColor(container: Element) {
     throw new Error("Annotator root not found");
   }
 
-  const missingColor = [root, ...root.querySelectorAll<HTMLElement>("*")]
+  return [root, ...root.querySelectorAll<HTMLElement>("*")]
     .filter((element) => !element.style.color)
     .map(describeElement);
-
-  expect(missingColor).toEqual([]);
 }
 
 function describeElement(element: HTMLElement): string {
