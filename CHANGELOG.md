@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.5
+
+### Patch Changes
+
+- 745947f: Add unit tests for the clipboard write path and its execCommand fallback, merge the duplicate stored-target types, and drop an unreachable branch in the draft popover summary.
+- 54b89f4: Extract the annotation session state machine (reducer, actions, transition helpers) from SourceAnnotator.tsx into `annotator-session.ts` and cover it with direct reducer tests. No public API or behavior change.
+
 ## 0.3.4
 
 ### Patch Changes
