@@ -103,8 +103,6 @@ describe("SourceAnnotator", () => {
     await clickTarget(target);
 
     assertAnnotatorElementsHaveExplicitColor(container);
-    expect(getButton(container, "Annotating").style.color).not.toBe("");
-    expect(container.querySelector("textarea")?.style.color).not.toBe("");
 
     await saveCurrentNote(container, "Explicit color");
 
@@ -245,10 +243,9 @@ describe("SourceAnnotator", () => {
     beginAnnotation(container);
     await clickTarget(target);
 
-    const textarea = container.querySelector("textarea");
-
-    expect(textarea).toBeInstanceOf(HTMLTextAreaElement);
-    expect(document.activeElement).toBe(textarea);
+    expect(
+      container.querySelector('textarea[aria-label="Annotation note"]:focus')
+    ).not.toBeNull();
   });
 
   it("shows annotation content and edit/delete actions when hovering a numbered dot", async () => {

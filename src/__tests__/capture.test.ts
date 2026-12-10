@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { captureAnnotationTarget, captureElementAnnotation, getElementSelector, trimText } from "../capture";
+import {
+  captureAnnotationTarget,
+  captureElementAnnotation,
+  getElementSelector,
+  trimText,
+} from "../capture";
 
 const resolveElementInfo = vi.fn();
 
@@ -38,10 +43,15 @@ describe("captureElementAnnotation", () => {
       ],
     });
 
-    document.body.innerHTML = '<main id="root"><section><button> Save changes </button></section></main>';
+    document.body.innerHTML =
+      '<main id="root"><section><button> Save changes </button></section></main>';
     const button = document.querySelector("button")!;
 
-    const annotation = await captureElementAnnotation(button, "Button copy should be shorter", "ann-1");
+    const annotation = await captureElementAnnotation(
+      button,
+      "Button copy should be shorter",
+      "ann-1"
+    );
 
     expect(annotation).toEqual({
       id: "ann-1",
@@ -84,7 +94,9 @@ describe("captureElementAnnotation", () => {
     resolveElementInfo.mockResolvedValue(null);
     document.body.innerHTML = "<button>Target only</button>";
 
-    await expect(captureAnnotationTarget(document.querySelector("button")!)).resolves.toEqual({
+    await expect(
+      captureAnnotationTarget(document.querySelector("button")!)
+    ).resolves.toEqual({
       source: null,
       sourceStack: [],
       componentPath: [],
@@ -101,7 +113,11 @@ describe("captureElementAnnotation", () => {
     resolveElementInfo.mockRejectedValue(new Error("hook missing"));
     document.body.innerHTML = "<button>Broken source</button>";
 
-    const annotation = await captureElementAnnotation(document.querySelector("button")!, "Needs source fallback", "ann-2");
+    const annotation = await captureElementAnnotation(
+      document.querySelector("button")!,
+      "Needs source fallback",
+      "ann-2"
+    );
 
     expect(annotation.targets[0]?.source).toBeNull();
     expect(annotation.targets[0]?.element.text).toBe("Broken source");
@@ -112,9 +128,12 @@ describe("captureElementAnnotation", () => {
 
 describe("selector and trimming helpers", () => {
   it("builds CSS-ish selectors with ids and nth-of-type when useful", () => {
-    document.body.innerHTML = '<div id="root"><section><button>A</button><button>B</button></section></div>';
+    document.body.innerHTML =
+      '<div id="root"><section><button>A</button><button>B</button></section></div>';
 
-    expect(getElementSelector(document.querySelectorAll("button")[1]!)).toBe("#root section button:nth-of-type(2)");
+    expect(getElementSelector(document.querySelectorAll("button")[1]!)).toBe(
+      "#root section button:nth-of-type(2)"
+    );
   });
 
   it("collapses whitespace and truncates long text", () => {

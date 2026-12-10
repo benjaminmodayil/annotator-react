@@ -8,7 +8,7 @@ const MAX_SELECTOR_DEPTH = 6;
 export async function captureElementAnnotation(
   element: Element,
   note: string,
-  id = createAnnotationId(),
+  id = createAnnotationId()
 ): Promise<Annotation> {
   return {
     id,
@@ -17,9 +17,14 @@ export async function captureElementAnnotation(
   };
 }
 
-export async function captureAnnotationTarget(element: Element): Promise<AnnotationTarget> {
+export async function captureAnnotationTarget(
+  element: Element
+): Promise<AnnotationTarget> {
   const elementInfo = await safeResolveElementInfo(element);
-  const source = normalizeSource(elementInfo?.source, elementInfo?.componentName);
+  const source = normalizeSource(
+    elementInfo?.source,
+    elementInfo?.componentName
+  );
   const sourceStack = normalizeSourceStack(elementInfo?.stack, source);
   const componentPath = getComponentPath(sourceStack, source);
 
@@ -48,7 +53,11 @@ export function getElementSelector(element: Element): string {
   const parts: string[] = [];
   let current: Element | null = element;
 
-  while (current && current.nodeType === Node.ELEMENT_NODE && parts.length < MAX_SELECTOR_DEPTH) {
+  while (
+    current &&
+    current.nodeType === Node.ELEMENT_NODE &&
+    parts.length < MAX_SELECTOR_DEPTH
+  ) {
     parts.unshift(getSelectorPart(current));
 
     if (current.id) {
@@ -84,7 +93,7 @@ async function safeResolveElementInfo(element: Element) {
 
 function normalizeSource(
   source: AnnotationSource | null | undefined,
-  componentName: string | null | undefined,
+  componentName: string | null | undefined
 ): AnnotationSource | null {
   if (!source) {
     return componentName
@@ -102,7 +111,7 @@ function normalizeSource(
 
 function normalizeSourceStack(
   stack: AnnotationSource[] | null | undefined,
-  source: AnnotationSource | null,
+  source: AnnotationSource | null
 ): AnnotationSource[] {
   const normalizedStack = (stack ?? []).map((frame) => ({
     filePath: frame.filePath,
@@ -111,20 +120,36 @@ function normalizeSourceStack(
     componentName: frame.componentName ?? null,
   }));
 
-  if (source && !normalizedStack.some((frame) => isSameSourceFrame(frame, source))) {
+  if (
+    source &&
+    !normalizedStack.some((frame) => isSameSourceFrame(frame, source))
+  ) {
     normalizedStack.unshift(source);
   }
 
   return normalizedStack;
 }
 
-function getComponentPath(stack: AnnotationSource[], source: AnnotationSource | null): string[] {
-  const names = stack.map((frame) => frame.componentName).filter((name): name is string => Boolean(name));
-  return Array.from(new Set(names.length ? names : source?.componentName ? [source.componentName] : []));
+function getComponentPath(
+  stack: AnnotationSource[],
+  source: AnnotationSource | null
+): string[] {
+  const names = stack
+    .map((frame) => frame.componentName)
+    .filter((name): name is string => Boolean(name));
+  return Array.from(
+    new Set(
+      names.length ? names : source?.componentName ? [source.componentName] : []
+    )
+  );
 }
 
 function isSameSourceFrame(a: AnnotationSource, b: AnnotationSource): boolean {
-  return a.filePath === b.filePath && a.lineNumber === b.lineNumber && a.columnNumber === b.columnNumber;
+  return (
+    a.filePath === b.filePath &&
+    a.lineNumber === b.lineNumber &&
+    a.columnNumber === b.columnNumber
+  );
 }
 
 function getOuterHtml(element: Element): string {
@@ -195,5 +220,5 @@ function escapeIdentifier(value: string): string {
 }
 
 function escapeAttribute(value: string): string {
-  return value.replace(/"/g, "\\\"");
+  return value.replace(/"/g, '\\"');
 }
