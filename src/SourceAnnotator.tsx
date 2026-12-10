@@ -1088,10 +1088,6 @@ function getPreviewStyle(rect: Rect, styles: AnnotatorStyles): CSSProperties {
 }
 
 function formatSelectedTargets(targets: DraftTarget[]): string {
-  if (!targets.length) {
-    return "Source unavailable";
-  }
-
   if (targets.length === 1) {
     return formatTargetSource(targets[0].target);
   }
