@@ -15,13 +15,11 @@ function stubClipboard(value: unknown) {
   });
 }
 
-function stubExecCommand(copyResult: boolean) {
-  const execCommand = vi.fn(() => copyResult);
+function stubExecCommand(execCommand: (command: string) => boolean) {
   Object.defineProperty(document, "execCommand", {
     value: execCommand,
     configurable: true,
   });
-  return execCommand;
 }
 
 afterEach(() => {
@@ -54,20 +52,28 @@ describe("copyTextToClipboard", () => {
 
   it("falls back to a temporary textarea and execCommand when the Clipboard API is missing", async () => {
     stubClipboard(undefined);
-    const execCommand = stubExecCommand(true);
+    const copies: { command: string; text: string }[] = [];
+    stubExecCommand((command) => {
+      const textarea = document.querySelector("textarea")!;
+      copies.push({
+        command,
+        text: textarea.value.slice(
+          textarea.selectionStart,
+          textarea.selectionEnd
+        ),
+      });
+      return true;
+    });
 
-    await expect(
-      copyTextToClipboard("fallback payload")
-    ).resolves.toBeUndefined();
+    await copyTextToClipboard("fallback payload");
 
-    expect(execCommand).toHaveBeenCalledTimes(1);
-    expect(execCommand).toHaveBeenCalledWith("copy");
+    expect(copies).toEqual([{ command: "copy", text: "fallback payload" }]);
     expect(document.querySelectorAll("textarea")).toHaveLength(0);
   });
 
   it("rejects when the execCommand fallback reports failure", async () => {
     stubClipboard(undefined);
-    stubExecCommand(false);
+    stubExecCommand(() => false);
 
     await expect(copyTextToClipboard("doomed payload")).rejects.toThrow(
       "Clipboard copy failed."

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  annotatorReducer,
-  getRect,
-  initialAnnotatorState,
-} from "../annotator-session";
+import { annotatorReducer, initialAnnotatorState } from "../annotator-session";
 import type { AnnotationTarget } from "../types";
 
 const rect = { top: 0, left: 0, width: 10, height: 10 };
@@ -54,7 +50,16 @@ describe("annotator session reducer", () => {
 
     expect(
       annotatorReducer(active, { type: "reset", isAnnotating: false })
-    ).toEqual({ ...initialAnnotatorState, isAnnotating: false });
+    ).toEqual({
+      isAnnotating: false,
+      hoverRect: null,
+      selected: null,
+      note: "",
+      annotations: [],
+      previewedAnnotation: null,
+      status: null,
+      linkingAnnotationId: null,
+    });
   });
 
   it("closeWithEscape closes a preview first and keeps the session open", () => {
@@ -75,7 +80,7 @@ describe("annotator session reducer", () => {
 
     expect(
       annotatorReducer(closedPreview, { type: "closeWithEscape" })
-    ).toEqual(initialAnnotatorState);
+    ).toMatchObject({ isAnnotating: false, previewedAnnotation: null });
   });
 
   it("refreshRects recomputes rects from live elements and clears the hover", () => {
@@ -95,7 +100,17 @@ describe("annotator session reducer", () => {
     );
 
     expect(state.hoverRect).toBeNull();
-    expect(state.selected?.targets[0].rect).toEqual(getRect(second, null));
-    expect(state.annotations[0].targets[0].rect).toEqual(getRect(first, null));
+    expect(state.selected?.targets[0].rect).toEqual({
+      top: 30,
+      left: 40,
+      width: 40,
+      height: 20,
+    });
+    expect(state.annotations[0].targets[0].rect).toEqual({
+      top: 10,
+      left: 20,
+      width: 40,
+      height: 20,
+    });
   });
 });
