@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   captureAnnotationTarget,
+  captureAnnotationTargetWithFallback,
   captureElementAnnotation,
   getElementSelector,
   trimText,
@@ -123,6 +124,59 @@ describe("captureElementAnnotation", () => {
     expect(annotation.targets[0]?.element.text).toBe("Broken source");
     expect(annotation.targets[0]?.sourceStack).toEqual([]);
     expect(annotation.targets[0]?.componentPath).toEqual([]);
+  });
+});
+
+describe("captureAnnotationTargetWithFallback", () => {
+  it("returns the captured target when source resolution succeeds", async () => {
+    resolveElementInfo.mockResolvedValue(null);
+    document.body.innerHTML = "<button>Healthy target</button>";
+
+    await expect(
+      captureAnnotationTargetWithFallback(document.querySelector("button")!)
+    ).resolves.toEqual({
+      resolved: true,
+      target: {
+        source: null,
+        sourceStack: [],
+        componentPath: [],
+        element: {
+          tagName: "button",
+          text: "Healthy target",
+          html: "<button>Healthy target</button>",
+          selector: "body button",
+        },
+      },
+    });
+  });
+
+  it("returns the degraded shape without source info when capturing fails", async () => {
+    resolveElementInfo.mockResolvedValue(null);
+    const brokenElement = {
+      nodeType: 1,
+      tagName: "button",
+      textContent: "Broken capture",
+      get id(): string {
+        throw new Error("id unavailable");
+      },
+    } as unknown as Element;
+
+    await expect(
+      captureAnnotationTargetWithFallback(brokenElement)
+    ).resolves.toEqual({
+      resolved: false,
+      target: {
+        source: null,
+        sourceStack: [],
+        componentPath: [],
+        element: {
+          tagName: "button",
+          text: "Broken capture",
+          html: "",
+          selector: "",
+        },
+      },
+    });
   });
 });
 
