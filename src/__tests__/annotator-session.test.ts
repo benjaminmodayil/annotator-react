@@ -98,4 +98,62 @@ describe("annotator session reducer", () => {
     expect(state.selected?.targets[0].rect).toEqual(getRect(second, null));
     expect(state.annotations[0].targets[0].rect).toEqual(getRect(first, null));
   });
+
+  it("linkTarget skips an element the annotation already links and appends new ones", () => {
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+    const linking = {
+      ...initialAnnotatorState,
+      annotations: [storedAnnotation("a1", first)],
+      linkingAnnotationId: "a1",
+    };
+
+    const duplicate = annotatorReducer(linking, {
+      type: "linkTarget",
+      annotationId: "a1",
+      target: {
+        targetElement: first,
+        rect,
+        frameElement: null,
+        data: targetData,
+      },
+      status: "Element linked to annotation.",
+    });
+
+    expect(duplicate.annotations[0].targets).toHaveLength(1);
+    expect(duplicate.linkingAnnotationId).toBeNull();
+
+    const appended = annotatorReducer(duplicate, {
+      type: "linkTarget",
+      annotationId: "a1",
+      target: {
+        targetElement: second,
+        rect,
+        frameElement: null,
+        data: targetData,
+      },
+      status: "Element linked to annotation.",
+    });
+
+    expect(appended.annotations[0].targets).toHaveLength(2);
+    expect(appended.annotations[0].targets[1].targetElement).toBe(second);
+  });
+
+  it("selectTarget ignores a repeated extend-click on an already selected element", () => {
+    const node = document.createElement("div");
+    const selecting = {
+      ...initialAnnotatorState,
+      isAnnotating: true,
+      selected: { targets: [draftTarget(node)] },
+    };
+
+    const state = annotatorReducer(selecting, {
+      type: "selectTarget",
+      append: true,
+      target: draftTarget(node, true),
+    });
+
+    expect(state.selected?.targets).toHaveLength(1);
+    expect(state.selected?.targets[0].element).toBe(node);
+  });
 });
