@@ -91,6 +91,10 @@ describe("SourceAnnotator", () => {
     const target = createBodyTarget();
     mockCaptureTarget(createTarget({ text: "Target" }));
     const container = renderAnnotator({ renderToaster: false });
+    const overlay = container.querySelector<HTMLElement>(
+      "[data-mikuexe-annotator-root]"
+    );
+    expect(overlay?.style.colorScheme).toBe("light");
 
     beginAnnotation(container);
     await clickTarget(target);
@@ -103,6 +107,11 @@ describe("SourceAnnotator", () => {
     act(() => {
       pin.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
     });
+
+    const popover = container.querySelector(
+      'dialog[aria-label="Annotation 1"]'
+    );
+    expect(popover?.textContent).toContain("Explicit color");
 
     expect(elementsWithoutExplicitColor(container)).toEqual([]);
   });
