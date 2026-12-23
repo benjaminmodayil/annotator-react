@@ -250,9 +250,9 @@ describe("SourceAnnotator", () => {
     beginAnnotation(container);
     await clickTarget(target);
 
-    expect(
-      container.querySelector('textarea[aria-label="Annotation note"]:focus')
-    ).not.toBeNull();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "Annotation note"
+    );
   });
 
   it("shows annotation content and edit/delete actions when hovering a numbered dot", async () => {
