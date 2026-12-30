@@ -9,7 +9,7 @@ import {
 import type { CSSProperties } from "react";
 import { Toaster, toast } from "sonner";
 import {
-  captureAnnotationTarget,
+  captureAnnotationTargetWithFallback,
   captureElementAnnotation,
   createAnnotationId,
 } from "./capture";
@@ -152,32 +152,21 @@ function SourceAnnotatorSession({
         const rect = getRect(eventTarget, frameElement);
         dispatch({ type: "setStatus", status: "Resolving linked element…" });
 
-        try {
-          const targetData = await captureAnnotationTarget(eventTarget);
-          dispatch({
-            type: "linkTarget",
-            annotationId: linkingAnnotationId,
-            target: {
-              targetElement: eventTarget,
-              rect,
-              frameElement,
-              data: targetData,
-            },
-            status: "Element linked to annotation.",
-          });
-        } catch {
-          dispatch({
-            type: "linkTarget",
-            annotationId: linkingAnnotationId,
-            target: {
-              targetElement: eventTarget,
-              rect,
-              frameElement,
-              data: createFallbackTarget(eventTarget),
-            },
-            status: "Element linked without source info.",
-          });
-        }
+        const { target: targetData, resolved } =
+          await captureAnnotationTargetWithFallback(eventTarget);
+        dispatch({
+          type: "linkTarget",
+          annotationId: linkingAnnotationId,
+          target: {
+            targetElement: eventTarget,
+            rect,
+            frameElement,
+            data: targetData,
+          },
+          status: resolved
+            ? "Element linked to annotation."
+            : "Element linked without source info.",
+        });
 
         return;
       }
@@ -199,24 +188,17 @@ function SourceAnnotatorSession({
         },
       });
 
-      try {
-        const targetData = await captureAnnotationTarget(eventTarget);
-        dispatch({
-          type: "resolveDraftTarget",
-          element: eventTarget,
-          target: targetData,
-          status: targetData.source
+      const { target: targetData, resolved } =
+        await captureAnnotationTargetWithFallback(eventTarget);
+      dispatch({
+        type: "resolveDraftTarget",
+        element: eventTarget,
+        target: resolved ? targetData : null,
+        status:
+          resolved && targetData.source
             ? "Source captured."
             : "Element captured without source info.",
-        });
-      } catch {
-        dispatch({
-          type: "resolveDraftTarget",
-          element: eventTarget,
-          target: null,
-          status: "Element captured without source info.",
-        });
-      }
+      });
     },
     []
   );
@@ -941,20 +923,6 @@ function listenForKeydown(
     if (targetDocument && targetDocument !== document) {
       targetDocument.removeEventListener("keydown", onKeyDown);
     }
-  };
-}
-
-function createFallbackTarget(element: Element): AnnotationTarget {
-  return {
-    source: null,
-    sourceStack: [],
-    componentPath: [],
-    element: {
-      tagName: element.tagName.toLowerCase(),
-      text: element.textContent?.trim() ?? "",
-      html: "",
-      selector: "",
-    },
   };
 }
 

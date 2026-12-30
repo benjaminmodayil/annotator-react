@@ -5,6 +5,17 @@ import { SourceAnnotator } from "../SourceAnnotator";
 
 const captureMocks = vi.hoisted(() => ({
   captureAnnotationTarget: vi.fn(),
+  captureAnnotationTargetWithFallback: vi.fn(async (element: Element) => {
+    try {
+      const target = await captureMocks.captureAnnotationTarget(element);
+
+      return target
+        ? { resolved: true, target }
+        : { resolved: false, target: null };
+    } catch {
+      return { resolved: false, target: null };
+    }
+  }),
   captureElementAnnotation: vi.fn(),
   createAnnotationId: vi.fn(() => "ann-generated"),
 }));
@@ -20,6 +31,8 @@ const sonnerMocks = vi.hoisted(() => ({
 
 vi.mock("../capture", () => ({
   captureAnnotationTarget: captureMocks.captureAnnotationTarget,
+  captureAnnotationTargetWithFallback:
+    captureMocks.captureAnnotationTargetWithFallback,
   captureElementAnnotation: captureMocks.captureElementAnnotation,
   createAnnotationId: captureMocks.createAnnotationId,
 }));
@@ -54,6 +67,7 @@ describe("SourceAnnotator", () => {
     window.history.replaceState(null, "", "/");
     mockPreferredColorScheme("light");
     captureMocks.captureAnnotationTarget.mockReset();
+    captureMocks.captureAnnotationTargetWithFallback.mockClear();
     captureMocks.captureElementAnnotation.mockReset();
     captureMocks.createAnnotationId.mockReset();
     captureMocks.createAnnotationId.mockReturnValue("ann-generated");

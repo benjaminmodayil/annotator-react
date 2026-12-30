@@ -41,6 +41,24 @@ export async function captureAnnotationTarget(
   };
 }
 
+export type CapturedAnnotationTarget = {
+  resolved: boolean;
+  target: AnnotationTarget;
+};
+
+export async function captureAnnotationTargetWithFallback(
+  element: Element
+): Promise<CapturedAnnotationTarget> {
+  try {
+    return { target: await captureAnnotationTarget(element), resolved: true };
+  } catch {
+    return {
+      target: createFallbackAnnotationTarget(element),
+      resolved: false,
+    };
+  }
+}
+
 export function createAnnotationId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -81,6 +99,20 @@ export function trimText(value: string, maxLength: number): string {
   }
 
   return `${normalized.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
+}
+
+function createFallbackAnnotationTarget(element: Element): AnnotationTarget {
+  return {
+    source: null,
+    sourceStack: [],
+    componentPath: [],
+    element: {
+      tagName: element.tagName.toLowerCase(),
+      text: element.textContent?.trim() ?? "",
+      html: "",
+      selector: "",
+    },
+  };
 }
 
 async function safeResolveElementInfo(element: Element) {
