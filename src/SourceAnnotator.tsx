@@ -8,11 +8,7 @@ import {
 } from "react";
 import type { CSSProperties } from "react";
 import { Toaster, toast } from "sonner";
-import {
-  captureAnnotationTarget,
-  captureElementAnnotation,
-  createAnnotationId,
-} from "./capture";
+import { captureAnnotationTarget, createAnnotationId } from "./capture";
 import {
   annotatorReducer,
   getRect,
@@ -134,6 +130,16 @@ function SourceAnnotatorSession({
     dispatch({ type: "reset", isAnnotating: false });
   }, []);
 
+  // Stable identities keep the target-event and escape effects from
+  // re-subscribing on every render while a session is active.
+  const handleHoverRectChange = useCallback((rect: Rect | null) => {
+    dispatch({ type: "setHoverRect", rect });
+  }, []);
+
+  const handleEscape = useCallback(() => {
+    dispatch({ type: "closeWithEscape" });
+  }, []);
+
   const toggleAnnotationSession = useCallback(() => {
     dispatch({ type: "reset", isAnnotating: !stateRef.current.isAnnotating });
   }, []);
@@ -225,7 +231,7 @@ function SourceAnnotatorSession({
     isAnnotating,
     resolvedTarget,
     onElementSelection: handleElementSelection,
-    onHoverRectChange: (rect) => dispatch({ type: "setHoverRect", rect }),
+    onHoverRectChange: handleHoverRectChange,
   });
   useTrackedRectRefresh({
     isAnnotating,
@@ -237,7 +243,7 @@ function SourceAnnotatorSession({
     isAnnotating,
     previewedAnnotation,
     resolvedTarget.document,
-    () => dispatch({ type: "closeWithEscape" })
+    handleEscape
   );
 
   const addAnnotation = useCallback(async () => {
@@ -264,13 +270,9 @@ function SourceAnnotatorSession({
           return targetEntry;
         }
 
-        const annotation = await captureElementAnnotation(
-          targetEntry.element,
-          trimmedNote
-        );
         return {
           ...targetEntry,
-          target: annotation.targets[0],
+          target: await captureAnnotationTarget(targetEntry.element),
           loading: false,
         };
       })
